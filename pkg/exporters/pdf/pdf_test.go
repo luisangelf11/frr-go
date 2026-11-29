@@ -181,6 +181,189 @@ func TestPDFWatermarkAndTableAutoFit(t *testing.T) {
 	}
 }
 
+func TestInvoiceHeaderAndNonExecutiveMode(t *testing.T) {
+	exp := pdf.NewExporter()
+
+	invHeader := reporter.InvoiceHeaderBlock{
+		InvoiceNumber: "INV-2026-TEST",
+		InvoiceDate:   "2026-11-28",
+		DueDate:       "2026-12-28",
+		Status:        "PAGADA",
+		Seller: reporter.InvoiceParty{
+			Name:    "Empresa Proveedora S.A.",
+			TaxID:   "RNC-101010101",
+			Address: "Av. Empresarial #50",
+			Phone:   "+1 809-555-0100",
+			Email:   "facturas@proveedor.com",
+		},
+		Buyer: reporter.InvoiceParty{
+			Name:    "Cliente Final S.R.L.",
+			TaxID:   "RNC-202020202",
+			Address: "Calle Principal #100",
+			Phone:   "+1 809-555-0200",
+			Email:   "pagos@cliente.com",
+		},
+	}
+
+	doc := reporter.New("Factura").
+		SetShowTitleBanner(false). // Modo no ejecutivo / libre
+		AddInvoiceHeader(invHeader).
+		AddParagraph("Detalle de servicios facturados para el periodo correspondiente.").
+		Build()
+
+	data, err := exp.RenderToBytes(doc)
+	if err != nil {
+		t.Fatalf("Error renderizando factura sin banner de título: %v", err)
+	}
+	if len(data) == 0 {
+		t.Fatal("El PDF generado de factura está vacío")
+	}
+	if !strings.HasPrefix(string(data), "%PDF-") {
+		t.Fatal("La cabecera no es un PDF válido")
+	}
+}
+
+func TestQRCodeVectorRendering(t *testing.T) {
+	exp := pdf.NewExporter()
+
+	doc := reporter.New("Reporte con QR").
+		AddHeading("Verificación de Certificado", reporter.H1).
+		AddParagraph("Escanee el código QR a continuación para verificar la autenticidad del documento:").
+		AddQRCode("https://example.com/verify/document/12345", 35.0, reporter.AlignCenter).
+		AddQRCode("https://example.com/alt/67890", 25.0, reporter.AlignRight).
+		Build()
+
+	data, err := exp.RenderToBytes(doc)
+	if err != nil {
+		t.Fatalf("Error renderizando código QR en PDF: %v", err)
+	}
+	if len(data) == 0 {
+		t.Fatal("El PDF con QR está vacío")
+	}
+	if !strings.HasPrefix(string(data), "%PDF-") {
+		t.Fatal("Cabecera PDF no válida en reporte con QR")
+	}
+}
+
+func TestImageBase64Rendering(t *testing.T) {
+	exp := pdf.NewExporter()
+
+	// 1x1 pixel PNG transparente en Base64
+	base64DataURI := "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+	doc := reporter.New("Reporte con Imagen Base64").
+		AddHeading("Logotipo en Memoria", reporter.H2).
+		AddImage(base64DataURI, 50, 15, reporter.AlignCenter).
+		Build()
+
+	data, err := exp.RenderToBytes(doc)
+	if err != nil {
+		t.Fatalf("Error renderizando imagen Base64: %v", err)
+	}
+	if len(data) == 0 {
+		t.Fatal("El PDF con imagen Base64 está vacío")
+	}
+	if !strings.HasPrefix(string(data), "%PDF-") {
+		t.Fatal("Cabecera PDF no válida en reporte con imagen")
+	}
+}
+
+func TestBulletListAndSignatures(t *testing.T) {
+	exp := pdf.NewExporter()
+
+	doc := reporter.New("Acta de Acuerdo").
+		AddHeading("Términos del Acuerdo", reporter.H2).
+		AddBulletList([]string{
+			"Primera cláusula de confidencialidad y no divulgación.",
+			"Segunda cláusula sobre entregables técnicos y plazos fijados.",
+			"Tercera cláusula sobre resolución de disputas mediante arbitraje comercial.",
+		}, "✓").
+		AddDivider().
+		AddSignatures(
+			reporter.SignatureItem{Name: "Juan Pérez", Title: "Director Ejecutivo", Company: "Alpha Corp"},
+			reporter.SignatureItem{Name: "Ana Gómez", Title: "Gerente Legal", Company: "Beta LLC"},
+			reporter.SignatureItem{Name: "Carlos Soto", Title: "Auditor Externo", Company: "Soto & Asociados"},
+		).
+		Build()
+
+	data, err := exp.RenderToBytes(doc)
+	if err != nil {
+		t.Fatalf("Error renderizando viñetas y firmas: %v", err)
+	}
+	if len(data) == 0 {
+		t.Fatal("El PDF con viñetas y firmas está vacío")
+	}
+	if !strings.HasPrefix(string(data), "%PDF-") {
+		t.Fatal("Cabecera PDF no válida")
+	}
+}
+
+func TestFullCommercialInvoicePDF(t *testing.T) {
+	exp := pdf.NewExporter()
+
+	// 1x1 pixel PNG en Base64 para el logo
+	logoBase64 := "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+	tbl := reporter.NewTable().
+		SetHeaders("Descripción del Servicio", "Cant.", "Precio Unitario", "Importe").
+		SetAlignments(reporter.AlignLeft, reporter.AlignCenter, reporter.AlignRight, reporter.AlignRight).
+		AddRow("Desarrollo de Microservicios Backend en Go", "1", "$3,500.00", "$3,500.00").
+		AddRow("Mantenimiento y Soporte de API Cloud", "3", "$250.00", "$750.00").
+		AddRow("SUBTOTAL", "", "", "$4,250.00").
+		AddRow("TOTAL NETO A PAGAR", "", "", "$4,250.00").
+		Build()
+
+	doc := reporter.New("Factura Comercial").
+		SetShowTitleBanner(false).
+		AddInvoiceHeader(reporter.InvoiceHeaderBlock{
+			InvoiceNumber: "FACT-2026-990",
+			InvoiceDate:   "2026-11-28",
+			DueDate:       "2026-12-28",
+			Status:        "PAGADA",
+			Seller: reporter.InvoiceParty{
+				Name:    "Servicios de Tecnología Avanzada S.R.L.",
+				TaxID:   "131-00293-1",
+				Address: "Av. Abraham Lincoln #1002, Santo Domingo",
+				Phone:   "+1 809-555-9000",
+				Email:   "cobros@tecnologia.com",
+			},
+			Buyer: reporter.InvoiceParty{
+				Name:    "Corporación Hotelera del Caribe",
+				TaxID:   "101-99882-3",
+				Address: "Boulevard Turístico #45, Punta Cana",
+				Phone:   "+1 809-555-4000",
+				Email:   "finanzas@hotelcaribe.com",
+			},
+		}).
+		AddImage(logoBase64, 40, 10, reporter.AlignRight).
+		AddTable(tbl).
+		AddBulletList([]string{
+			"Factura cancelada mediante transferencia bancaria ref #TX-88392.",
+			"Comprobante fiscal válido para deducción de costos y gastos.",
+		}, "•").
+		AddQRCode("https://dgii.gov.do/facturas/verificar?rnc=131002931&ncf=FACT-2026-990", 28, reporter.AlignCenter).
+		AddSignatures(
+			reporter.SignatureItem{Name: "Lic. Marcos Valenzuela", Title: "Tesorero General", Company: "Servicios de Tecnología Avanzada"},
+			reporter.SignatureItem{Name: "Dra. Patricia Méndez", Title: "Gerente de Auditoría", Company: "Corporación Hotelera"},
+		).
+		Build()
+
+	outDir := filepath.Join("..", "..", "..", "output")
+	_ = os.MkdirAll(outDir, 0755)
+	outPath := filepath.Join(outDir, "test_invoice_v120.pdf")
+
+	err := exp.Render(doc, outPath)
+	if err != nil {
+		t.Fatalf("Error exportando factura comercial completa a disco: %v", err)
+	}
+
+	stat, err := os.Stat(outPath)
+	if err != nil {
+		t.Fatalf("No se pudo verificar archivo generado: %v", err)
+	}
+	t.Logf("Factura completa generada con éxito en %s (%d bytes)", outPath, stat.Size())
+}
+
 func BenchmarkPDFGeneration(b *testing.B) {
 	doc := buildSampleReport()
 	exp := pdf.NewExporter()
