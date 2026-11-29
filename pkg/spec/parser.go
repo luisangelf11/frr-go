@@ -57,6 +57,11 @@ func ConvertSpecToDoc(s ReportSpec) *reporter.Document {
 		b.SetOrientation(reporter.OrientationLandscape)
 	}
 
+	// Mostrar u ocultar banner de título ejecutivo
+	if s.ShowTitleBanner != nil {
+		b.SetShowTitleBanner(*s.ShowTitleBanner)
+	}
+
 	// Marca de agua
 	if s.Watermark != nil && s.Watermark.Text != "" {
 		opts := []reporter.WatermarkOption{}
@@ -186,6 +191,69 @@ func ConvertSpecToDoc(s ReportSpec) *reporter.Document {
 					})
 				}
 				b.AddMetricCards(cards...)
+			}
+
+		case "image":
+			if blk.Image != nil {
+				src := blk.Image.Path
+				if src == "" && blk.Image.Data != "" {
+					src = blk.Image.Data
+				}
+				align := parseAlign(blk.Image.Align)
+				b.AddImage(src, blk.Image.Width, blk.Image.Height, align)
+			}
+
+		case "qrcode":
+			if blk.QRCode != nil {
+				align := parseAlign(blk.QRCode.Align)
+				b.AddQRCode(blk.QRCode.Content, blk.QRCode.Size, align)
+			}
+
+		case "bullet_list":
+			if blk.BulletList != nil {
+				b.AddBulletList(blk.BulletList.Items, blk.BulletList.BulletChar)
+			}
+
+		case "signature":
+			if blk.Signature != nil {
+				var items []reporter.SignatureItem
+				for _, it := range blk.Signature.Items {
+					items = append(items, reporter.SignatureItem{
+						Name:    it.Name,
+						Title:   it.Title,
+						Company: it.Company,
+					})
+				}
+				b.AddSignatures(items...)
+			}
+
+		case "invoice_header":
+			if blk.InvoiceHeader != nil {
+				ih := reporter.InvoiceHeaderBlock{
+					InvoiceNumber: blk.InvoiceHeader.InvoiceNumber,
+					InvoiceDate:   blk.InvoiceHeader.InvoiceDate,
+					DueDate:       blk.InvoiceHeader.DueDate,
+					Status:        blk.InvoiceHeader.Status,
+					Seller: reporter.InvoiceParty{
+						Name:    blk.InvoiceHeader.Seller.Name,
+						TaxID:   blk.InvoiceHeader.Seller.TaxID,
+						Address: blk.InvoiceHeader.Seller.Address,
+						Phone:   blk.InvoiceHeader.Seller.Phone,
+						Email:   blk.InvoiceHeader.Seller.Email,
+					},
+					Buyer: reporter.InvoiceParty{
+						Name:    blk.InvoiceHeader.Buyer.Name,
+						TaxID:   blk.InvoiceHeader.Buyer.TaxID,
+						Address: blk.InvoiceHeader.Buyer.Address,
+						Phone:   blk.InvoiceHeader.Buyer.Phone,
+						Email:   blk.InvoiceHeader.Buyer.Email,
+					},
+				}
+				if blk.InvoiceHeader.StatusColor != "" {
+					col := charts.HexColor(blk.InvoiceHeader.StatusColor)
+					ih.StatusColor = &col
+				}
+				b.AddInvoiceHeader(ih)
 			}
 
 		case "divider":

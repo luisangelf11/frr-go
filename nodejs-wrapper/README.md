@@ -14,6 +14,10 @@ Genera documentos ejecutivos en **PDF** (con gráficos vectoriales nativos), hoj
 - **Rendimiento Extremo**: Tiempos de respuesta de **~0.5 a 2 ms** por reporte gracias a un worker persistente en Go comunicado por IPC binario en memoria.
 - **Cero Dependencias Pesadas**: Sin navegadores headless (adiós a Puppeteer/Chromium de 400MB), sin Java ni librerías de C pesadas.
 - **Gráficos Vectoriales Puros**: Gráficos de Barras, Líneas, Pastel y Donas dibujados con primitivas vectoriales en el PDF (nitidez infinita y peso en KBs).
+- **Imágenes por URL o Base64**: Inserta imágenes desde URLs remotas (`https://...`), Data URIs base64 (`data:image/...;base64,...`), base64 directo o rutas de archivo.
+- **Códigos QR Vectoriales Nativos**: Generación instantánea de códigos QR nítidos en el PDF sin librerías externas.
+- **Modo Factura y Personalización Libre**: Desactiva el banner ejecutivo (`setShowTitleBanner(false)`) y usa cabeceras de facturación completas con badges de estado.
+- **Listas con Viñetas y Bloque de Firmas**: Viñetas personalizables con sangría colgante y firmas horizontales en columnas paralelas.
 - **Soporte Perfecto de Acentos y UTF-8**: Manejo nativo de caracteres en español (`á, é, í, ó, ú, ñ, ¿, ¡, €`).
 - **Binarios Pre-compilados Incluidos**: Funciona de inmediato en Windows (x64/arm64), Linux (x64/arm64) y macOS (Intel/Apple Silicon).
 
@@ -96,6 +100,70 @@ async function main() {
 }
 
 main();
+```
+
+---
+
+## 🧾 Ejemplo: Factura Comercial con QR, Imágenes, Viñetas y Firmas
+
+```typescript
+import { ReportBuilder, TextAlign } from 'fast-report-render';
+
+async function generateInvoice() {
+  const invoice = new ReportBuilder('Factura Comercial')
+    .setShowTitleBanner(false) // Desactiva el banner ejecutivo para formato libre
+    .addInvoiceHeader({
+      invoiceNumber: 'INV-2026-104',
+      invoiceDate: '2026-11-28',
+      dueDate: '2026-12-28',
+      status: 'PAGADA',
+      seller: {
+        name: 'TechCorp Global S.R.L.',
+        taxId: '131-89234-1',
+        address: 'Av. Winston Churchill #105, Torre Empresarial',
+        phone: '+1 (809) 555-0199',
+        email: 'facturas@techcorp.com',
+      },
+      buyer: {
+        name: 'Acme Solutions International',
+        taxId: '402-98765-2',
+        address: 'Calle Mayor #42, Santo Domingo',
+        phone: '+1 (809) 555-0122',
+        email: 'contabilidad@acme.com',
+      },
+    })
+    // Imagen desde URL (o Data URI / Base64 / archivo en disco)
+    .addImage('https://dummyimage.com/300x100/003366/ffffff&text=TechCorp', 45, 15, TextAlign.Right)
+    
+    // Tabla de Ítems
+    .addTable(
+      ['Descripción del Servicio', 'Cant.', 'Precio Unit.', 'Total'],
+      [
+        ['Consultoría de Arquitectura Cloud', '1', '$2,500.00', '$2,500.00'],
+        ['Implementación de Microservicios Go', '40', '$85.00', '$3,400.00'],
+        ['Soporte 24/7 y SLA Mensual', '1', '$800.00', '$800.00'],
+        ['TOTAL NETO', '', '', '$6,700.00'],
+      ]
+    )
+
+    // Lista de Viñetas para Términos o Instrucciones
+    .addBulletList([
+      'El comprobante fiscal electrónico ha sido remitido a su correo registrado.',
+      'Los servicios contemplan garantía de soporte durante 90 días calendario.',
+      'Para consultas de pago comuníquese con cobranzas@techcorp.com.',
+    ], '✓')
+
+    // Código QR Vectorial Nativo
+    .addQRCode('https://techcorp.com/verify/INV-2026-104', 28, TextAlign.Center)
+
+    // Bloque de Firmas Horizontales
+    .addSignatures(
+      { name: 'Ing. Carlos Mendoza', title: 'Director de Finanzas', company: 'TechCorp Global' },
+      { name: 'Lic. Laura Rodríguez', title: 'Aprobado por el Cliente', company: 'Acme Solutions' }
+    );
+
+  await invoice.exportToFile('pdf', './factura.pdf');
+}
 ```
 
 ---

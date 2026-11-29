@@ -43,6 +43,56 @@ export interface MetricCard {
   description?: string;
 }
 
+export interface ImageConfig {
+  path?: string;
+  data?: string;
+  width?: number;
+  height?: number;
+  align?: TextAlign;
+}
+
+export interface QRCodeConfig {
+  content: string;
+  size?: number;
+  align?: TextAlign;
+}
+
+export interface BulletListConfig {
+  items: string[];
+  bulletChar?: string;
+  fontSize?: number;
+  indent?: number;
+}
+
+export interface SignatureItem {
+  name: string;
+  title?: string;
+  company?: string;
+}
+
+export interface SignatureConfig {
+  items: SignatureItem[];
+  lineWidth?: number;
+}
+
+export interface InvoiceParty {
+  name: string;
+  taxId?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+}
+
+export interface InvoiceHeaderConfig {
+  invoiceNumber: string;
+  invoiceDate?: string;
+  dueDate?: string;
+  status?: string;
+  statusColor?: string;
+  seller: InvoiceParty;
+  buyer: InvoiceParty;
+}
+
 export interface ChartSeries {
   name: string;
   color?: string;
@@ -129,6 +179,37 @@ export interface BlockSpec {
       description?: string;
     }[];
   };
+  image?: {
+    path?: string;
+    data?: string;
+    width?: number;
+    height?: number;
+    align?: string;
+  };
+  qrcode?: {
+    content: string;
+    size?: number;
+    align?: string;
+  };
+  bullet_list?: {
+    items: string[];
+    bullet_char?: string;
+    font_size?: number;
+    indent?: number;
+  };
+  signature?: {
+    items: { name: string; title?: string; company?: string }[];
+    line_width?: number;
+  };
+  invoice_header?: {
+    invoice_number: string;
+    invoice_date?: string;
+    due_date?: string;
+    status?: string;
+    status_color?: string;
+    seller: { name: string; tax_id?: string; address?: string; phone?: string; email?: string };
+    buyer: { name: string; tax_id?: string; address?: string; phone?: string; email?: string };
+  };
 }
 
 export interface WatermarkConfig {
@@ -147,6 +228,7 @@ export interface ReportSpec {
   theme?: string;
   page_size?: string;
   orientation?: string;
+  show_title_banner?: boolean;
   watermark?: WatermarkConfig;
   blocks: BlockSpec[];
 }

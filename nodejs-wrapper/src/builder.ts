@@ -6,6 +6,12 @@ import {
   TableConfig,
   ChartConfig,
   MetricCard,
+  ImageConfig,
+  QRCodeConfig,
+  BulletListConfig,
+  SignatureItem,
+  InvoiceHeaderConfig,
+  TextAlign,
   Theme,
   PageSize,
   Orientation,
@@ -60,6 +66,11 @@ export class ReportBuilder {
 
   public setOrientation(orientation: Orientation): this {
     this.spec.orientation = orientation;
+    return this;
+  }
+
+  public setShowTitleBanner(show: boolean): this {
+    this.spec.show_title_banner = show;
     return this;
   }
 
@@ -178,6 +189,131 @@ export class ReportBuilder {
 
   public addPageBreak(): this {
     this.spec.blocks.push({ type: 'page_break' });
+    return this;
+  }
+
+  public addImage(pathOrDataOrConfig: string | ImageConfig, width?: number, height?: number, align?: TextAlign): this {
+    if (typeof pathOrDataOrConfig === 'string') {
+      this.spec.blocks.push({
+        type: 'image',
+        image: {
+          path: pathOrDataOrConfig,
+          width: width ?? 60,
+          height: height ?? 0,
+          align: align ?? TextAlign.Center,
+        },
+      });
+    } else {
+      this.spec.blocks.push({
+        type: 'image',
+        image: {
+          path: pathOrDataOrConfig.path,
+          data: pathOrDataOrConfig.data,
+          width: pathOrDataOrConfig.width ?? 60,
+          height: pathOrDataOrConfig.height ?? 0,
+          align: pathOrDataOrConfig.align ?? TextAlign.Center,
+        },
+      });
+    }
+    return this;
+  }
+
+  public addQRCode(contentOrConfig: string | QRCodeConfig, size?: number, align?: TextAlign): this {
+    if (typeof contentOrConfig === 'string') {
+      this.spec.blocks.push({
+        type: 'qrcode',
+        qrcode: {
+          content: contentOrConfig,
+          size: size ?? 30,
+          align: align ?? TextAlign.Center,
+        },
+      });
+    } else {
+      this.spec.blocks.push({
+        type: 'qrcode',
+        qrcode: {
+          content: contentOrConfig.content,
+          size: contentOrConfig.size ?? 30,
+          align: contentOrConfig.align ?? TextAlign.Center,
+        },
+      });
+    }
+    return this;
+  }
+
+  public addBulletList(itemsOrConfig: string[] | BulletListConfig, bulletChar?: string): this {
+    if (Array.isArray(itemsOrConfig)) {
+      this.spec.blocks.push({
+        type: 'bullet_list',
+        bullet_list: {
+          items: itemsOrConfig,
+          bullet_char: bulletChar ?? '•',
+          font_size: 10,
+          indent: 5,
+        },
+      });
+    } else {
+      this.spec.blocks.push({
+        type: 'bullet_list',
+        bullet_list: {
+          items: itemsOrConfig.items,
+          bullet_char: itemsOrConfig.bulletChar ?? '•',
+          font_size: itemsOrConfig.fontSize ?? 10,
+          indent: itemsOrConfig.indent ?? 5,
+        },
+      });
+    }
+    return this;
+  }
+
+  public addSignatures(...items: (SignatureItem | SignatureItem[])[]): this {
+    const flatItems: SignatureItem[] = [];
+    for (const item of items) {
+      if (Array.isArray(item)) {
+        flatItems.push(...item);
+      } else {
+        flatItems.push(item);
+      }
+    }
+    this.spec.blocks.push({
+      type: 'signature',
+      signature: {
+        items: flatItems.map((s) => ({
+          name: s.name,
+          title: s.title,
+          company: s.company,
+        })),
+        line_width: 60,
+      },
+    });
+    return this;
+  }
+
+  public addInvoiceHeader(header: InvoiceHeaderConfig): this {
+    this.spec.blocks.push({
+      type: 'invoice_header',
+      invoice_header: {
+        invoice_number: header.invoiceNumber,
+        invoice_date: header.invoiceDate,
+        due_date: header.dueDate,
+        status: header.status,
+        status_color: header.statusColor,
+        seller: {
+          name: header.seller.name,
+          tax_id: header.seller.taxId,
+          address: header.seller.address,
+          phone: header.seller.phone,
+          email: header.seller.email,
+        },
+        buyer: {
+          name: header.buyer.name,
+          tax_id: header.buyer.taxId,
+          address: header.buyer.address,
+          phone: header.buyer.phone,
+          email: header.buyer.email,
+        },
+      },
+    });
     return this;
   }
 

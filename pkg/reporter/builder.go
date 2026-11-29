@@ -147,6 +147,13 @@ func (b *ReportBuilder) SetShowFooter(show bool) *ReportBuilder {
 	return b
 }
 
+// SetShowTitleBanner activa o desactiva el banner de título ejecutivo al inicio del reporte.
+// Si se desactiva (false), el contenido comienza directamente, ideal para facturas o documentos libres.
+func (b *ReportBuilder) SetShowTitleBanner(show bool) *ReportBuilder {
+	b.doc.ShowTitleBanner = &show
+	return b
+}
+
 // AddHeading añade un título jerárquico (H1, H2, H3).
 func (b *ReportBuilder) AddHeading(text string, level HeadingLevel) *ReportBuilder {
 	b.doc.Blocks = append(b.doc.Blocks, Block{
@@ -286,6 +293,65 @@ func (b *ReportBuilder) AddPageBreak() *ReportBuilder {
 func (b *ReportBuilder) AddDivider() *ReportBuilder {
 	b.doc.Blocks = append(b.doc.Blocks, Block{
 		Type: BlockTypeDivider,
+	})
+	return b
+}
+
+// AddQRCode inserta un código QR vectorial nativo con el contenido especificado.
+func (b *ReportBuilder) AddQRCode(content string, size float64, align ...TextAlign) *ReportBuilder {
+	a := AlignCenter
+	if len(align) > 0 {
+		a = align[0]
+	}
+	if size <= 0 {
+		size = 30.0 // mm
+	}
+	b.doc.Blocks = append(b.doc.Blocks, Block{
+		Type: BlockTypeQRCode,
+		QRCode: &QRCodeBlock{
+			Content: content,
+			Size:    size,
+			Align:   a,
+		},
+	})
+	return b
+}
+
+// AddBulletList inserta una lista con viñetas personalizables y sangría colgante.
+func (b *ReportBuilder) AddBulletList(items []string, bulletChar ...string) *ReportBuilder {
+	char := "•"
+	if len(bulletChar) > 0 && bulletChar[0] != "" {
+		char = bulletChar[0]
+	}
+	b.doc.Blocks = append(b.doc.Blocks, Block{
+		Type: BlockTypeBulletList,
+		BulletList: &BulletListBlock{
+			Items:      items,
+			BulletChar: char,
+			FontSize:   10.0,
+			Indent:     5.0,
+		},
+	})
+	return b
+}
+
+// AddSignatures inserta un bloque de líneas de firmas horizontales paralelas.
+func (b *ReportBuilder) AddSignatures(items ...SignatureItem) *ReportBuilder {
+	b.doc.Blocks = append(b.doc.Blocks, Block{
+		Type: BlockTypeSignature,
+		Signature: &SignatureBlock{
+			Items:     items,
+			LineWidth: 60.0,
+		},
+	})
+	return b
+}
+
+// AddInvoiceHeader inserta una cabecera comercial de 2 columnas tipo factura.
+func (b *ReportBuilder) AddInvoiceHeader(header InvoiceHeaderBlock) *ReportBuilder {
+	b.doc.Blocks = append(b.doc.Blocks, Block{
+		Type:          BlockTypeInvoiceHeader,
+		InvoiceHeader: &header,
 	})
 	return b
 }

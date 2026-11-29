@@ -8,25 +8,33 @@ import (
 type BlockType string
 
 const (
-	BlockTypeHeading     BlockType = "heading"
-	BlockTypeParagraph   BlockType = "paragraph"
-	BlockTypeTable       BlockType = "table"
-	BlockTypeChart       BlockType = "chart"
-	BlockTypeImage       BlockType = "image"
-	BlockTypeMetricCards BlockType = "metric_cards"
-	BlockTypePageBreak   BlockType = "page_break"
-	BlockTypeDivider     BlockType = "divider"
+	BlockTypeHeading       BlockType = "heading"
+	BlockTypeParagraph     BlockType = "paragraph"
+	BlockTypeTable         BlockType = "table"
+	BlockTypeChart         BlockType = "chart"
+	BlockTypeImage         BlockType = "image"
+	BlockTypeMetricCards   BlockType = "metric_cards"
+	BlockTypePageBreak     BlockType = "page_break"
+	BlockTypeDivider       BlockType = "divider"
+	BlockTypeQRCode        BlockType = "qrcode"
+	BlockTypeBulletList    BlockType = "bullet_list"
+	BlockTypeSignature     BlockType = "signature"
+	BlockTypeInvoiceHeader BlockType = "invoice_header"
 )
 
 // Block representa un elemento individual de contenido en el flujo del reporte.
 type Block struct {
-	Type        BlockType
-	Heading     *HeadingBlock
-	Paragraph   *ParagraphBlock
-	Table       *TableBlock
-	Chart       *ChartBlock
-	Image       *ImageBlock
-	MetricCards *MetricCardsBlock
+	Type          BlockType
+	Heading       *HeadingBlock
+	Paragraph     *ParagraphBlock
+	Table         *TableBlock
+	Chart         *ChartBlock
+	Image         *ImageBlock
+	MetricCards   *MetricCardsBlock
+	QRCode        *QRCodeBlock
+	BulletList    *BulletListBlock
+	Signature     *SignatureBlock
+	InvoiceHeader *InvoiceHeaderBlock
 }
 
 // HeadingBlock representa un título o subtítulo jerárquico.
@@ -87,23 +95,72 @@ type MetricCardsBlock struct {
 	Cards []MetricCard
 }
 
+// QRCodeBlock representa un código QR vectorial generado e incrustado.
+type QRCodeBlock struct {
+	Content string
+	Size    float64 // en mm (defecto: 30mm)
+	Align   TextAlign
+}
+
+// BulletListBlock representa una lista de viñetas con sangría colgante.
+type BulletListBlock struct {
+	Items      []string
+	BulletChar string  // "•", "-", "✓", etc. (defecto: "•")
+	FontSize   float64 // tamaño de fuente en puntos (defecto: 10)
+	Indent     float64 // sangría en mm (defecto: 5mm)
+}
+
+// SignatureItem representa un firmante individual.
+type SignatureItem struct {
+	Name    string
+	Title   string
+	Company string
+}
+
+// SignatureBlock representa una sección de firmas con líneas horizontales.
+type SignatureBlock struct {
+	Items     []SignatureItem
+	LineWidth float64 // ancho en mm de cada línea de firma (defecto: 60mm)
+}
+
+// InvoiceParty representa los datos de una parte en una factura (emisor o receptor).
+type InvoiceParty struct {
+	Name    string
+	TaxID   string // RNC, RFC, CIF, NIF, Tax ID
+	Address string
+	Phone   string
+	Email   string
+}
+
+// InvoiceHeaderBlock representa una cabecera comercial estilo factura.
+type InvoiceHeaderBlock struct {
+	InvoiceNumber string
+	InvoiceDate   string
+	DueDate       string
+	Status        string // "PAGADA", "PENDIENTE", "VENCIDA", etc.
+	StatusColor   *charts.Color
+	Seller        InvoiceParty
+	Buyer         InvoiceParty
+}
+
 // Document representa la estructura canónica en memoria de un reporte completo.
 type Document struct {
-	Title        string
-	Subtitle     string
-	Author       string
-	Date         string
-	LogoPath     string
-	LogoBytes    []byte
-	Theme        Theme
-	PageSize     PageSize
-	Orientation  Orientation
-	ShowHeader   bool
-	ShowFooter   bool
-	MarginLeft   float64
-	MarginRight  float64
-	MarginTop    float64
-	MarginBottom float64
-	Watermark    *WatermarkConfig
-	Blocks       []Block
+	Title           string
+	Subtitle        string
+	Author          string
+	Date            string
+	LogoPath        string
+	LogoBytes       []byte
+	Theme           Theme
+	PageSize        PageSize
+	Orientation     Orientation
+	ShowHeader      bool
+	ShowFooter      bool
+	ShowTitleBanner *bool // Si es false, se omite el banner de título ejecutivo (ideal para facturas)
+	MarginLeft      float64
+	MarginRight     float64
+	MarginTop       float64
+	MarginBottom    float64
+	Watermark       *WatermarkConfig
+	Blocks          []Block
 }

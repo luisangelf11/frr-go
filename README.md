@@ -16,10 +16,15 @@
 - 🚀 **Rendimiento Extremo**: Generación de reportes completos en memoria en **1 a 3 ms** (~1,700 reportes/segundo a través de HTTP en Node.js).
 - 🪶 **Filosofía de Mínimas Dependencias**:
   - **Gráficos**: Motor vectorial nativo en Go (**0 dependencias externas**).
+  - **Códigos QR Vectoriales**: Generador ISO/IEC 18004 con Reed-Solomon GF(256) nativo en Go (**0 dependencias externas**).
   - **Excel (.xlsx)**: Generador OpenXML con `sharedStrings.xml` y empaquetador ZIP estándar (**0 dependencias externas**).
   - **CSV**: Biblioteca estándar `encoding/csv` con UTF-8 BOM (**0 dependencias externas**).
   - **PDF**: Motor de maquetación sobre `github.com/go-pdf/fpdf` (**1 única dependencia externa en todo el proyecto**).
 - 🎨 **Gráficos Vectoriales Nativos**: Barras agrupadas, líneas con áreas suaves, gráficos de pastel y dona dibujados directamente con primitivas vectoriales en el PDF (nitidez infinita sin pixelado, peso en KBs) y exportables a SVG.
+- 🖼️ **Imágenes Flexibles**: Inserción de imágenes vía **URL remota (HTTP/HTTPS)** con caché en memoria, **Base64** (Data URI o crudo) y archivos locales.
+- 📱 **Códigos QR Nativos**: Generación de códigos QR vectoriales ultra-nítidos con corrección de errores (ideal para pagos, enlaces y validación fiscal).
+- 🧾 **Modo Factura y Personalización Libre**: Capacidad de suprimir el banner ejecutivo (`SetShowTitleBanner(false)`) y agregar cabeceras comerciales estilo factura con emisor, cliente, fechas y badges de estado.
+- 📑 **Listas con Viñetas y Firmas**: Bloques de viñetas (`•`, `-`, `✓`) con sangría colgante y secciones de firmas horizontales paralelas multicolumna.
 - 📊 **Tablas Inteligentes**: Ancho de columna auto-calculado, cabeceras con color temático, filas alternadas (*Zebra Striping*), ajuste automático de texto multilínea y **repetición automática de cabeceras en saltos de página**.
 - 🌐 **Soporte de Caracteres Internacionales**: Tratamiento impecable de tildes (`á, é, í, ó, ú`), `ñ`, diéresis (`ü`), signos (`¿, ¡`) y monedas (`€, $`) en todos los formatos.
 - ⚡ **Puente de Doble Modo para Node.js**:
@@ -144,6 +149,77 @@ func main() {
 	}
 
 	log.Println("¡Reportes generados con éxito!")
+}
+```
+
+### 🧾 Ejemplo: Modo Factura, QR Nativo, Imágenes, Viñetas y Firmas en Go
+
+```go
+package main
+
+import (
+	"log"
+
+	_ "github.com/luisangelf11/frr-go/pkg/exporters/pdf"
+	"github.com/luisangelf11/frr-go/pkg/reporter"
+)
+
+func main() {
+	doc := reporter.New("Factura Comercial").
+		SetShowTitleBanner(false). // Desactiva el banner ejecutivo para formato libre
+		AddInvoiceHeader(reporter.InvoiceHeaderBlock{
+			InvoiceNumber: "INV-2026-089",
+			InvoiceDate:   "2026-11-28",
+			DueDate:       "2026-12-28",
+			Status:        "PAGADA",
+			Seller: reporter.InvoiceParty{
+				Name:    "TechCorp Global S.R.L.",
+				TaxID:   "131-89234-1",
+				Address: "Av. Churchill #105, Santo Domingo",
+				Phone:   "+1 (809) 555-0199",
+				Email:   "facturacion@techcorp.com",
+			},
+			Buyer: reporter.InvoiceParty{
+				Name:    "Acme Solutions Inc.",
+				TaxID:   "402-98765-2",
+				Address: "Calle Principal #42, Santiago",
+				Phone:   "+1 (809) 555-0122",
+				Email:   "compras@acme.com",
+			},
+		}).
+		// Imagen (soporta URL remota, Base64 o ruta local)
+		AddImage("https://dummyimage.com/300x100/003366/ffffff&text=TechCorp", 50, 16, reporter.AlignRight).
+		// Tabla de Ítems Facturados
+		AddTable(
+			reporter.NewTable().
+				SetHeaders("Descripción", "Cant.", "Precio Unit.", "Total").
+				SetAlignments(reporter.AlignLeft, reporter.AlignCenter, reporter.AlignRight, reporter.AlignRight).
+				AddRow("Desarrollo de Software API", "1", "$3,500.00", "$3,500.00").
+				AddRow("Soporte y Mantenimiento Anual", "12", "$150.00", "$1,800.00").
+				AddRow("Subtotal", "", "", "$5,300.00").
+				AddRow("TOTAL A PAGAR", "", "", "$5,300.00").
+				Build(),
+		).
+		// Lista de Viñetas (Términos y Condiciones)
+		AddHeading("Términos de Servicio", reporter.H3).
+		AddBulletList([]string{
+			"El pago ha sido procesado mediante transferencia electrónica bancaria.",
+			"Esta factura constituye un comprobante fiscal digital válido.",
+			"Garantía de servicio técnico aplicable por 90 días calendario.",
+		}, "✓").
+		// Código QR Vectorial Nativo (sin librerías externas)
+		AddQRCode("https://techcorp.com/verify/INV-2026-089", 28, reporter.AlignCenter).
+		// Bloque de Firmas Horizontales Paralelas
+		AddSignatures(
+			reporter.SignatureItem{Name: "Ing. Carlos Mendoza", Title: "Director Financiero", Company: "TechCorp Global"},
+			reporter.SignatureItem{Name: "Lic. María Santana", Title: "Gerente de Compras", Company: "Acme Solutions"},
+		).
+		Build()
+
+	if err := doc.ExportPDF("factura.pdf"); err != nil {
+		log.Fatalf("Error exportando factura: %v", err)
+	}
+	log.Println("Factura generada con éxito")
 }
 ```
 

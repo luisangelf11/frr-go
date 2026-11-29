@@ -2,15 +2,16 @@ package spec
 
 // ReportSpec es la estructura JSON interoperable entre Go y Node.js.
 type ReportSpec struct {
-	Title       string         `json:"title"`
-	Subtitle    string         `json:"subtitle,omitempty"`
-	Author      string         `json:"author,omitempty"`
-	Date        string         `json:"date,omitempty"`
-	Theme       string         `json:"theme,omitempty"`       // "corporate_blue", "emerald", "dark_slate"
-	PageSize    string         `json:"page_size,omitempty"`   // "A4", "Letter", "Legal"
-	Orientation string         `json:"orientation,omitempty"` // "portrait", "landscape"
-	Watermark   *WatermarkSpec `json:"watermark,omitempty"`
-	Blocks      []BlockSpec    `json:"blocks"`
+	Title           string         `json:"title"`
+	Subtitle        string         `json:"subtitle,omitempty"`
+	Author          string         `json:"author,omitempty"`
+	Date            string         `json:"date,omitempty"`
+	Theme           string         `json:"theme,omitempty"`       // "corporate_blue", "emerald", "dark_slate"
+	PageSize        string         `json:"page_size,omitempty"`   // "A4", "Letter", "Legal"
+	Orientation     string         `json:"orientation,omitempty"` // "portrait", "landscape"
+	ShowTitleBanner *bool          `json:"show_title_banner,omitempty"`
+	Watermark       *WatermarkSpec `json:"watermark,omitempty"`
+	Blocks          []BlockSpec    `json:"blocks"`
 }
 
 // WatermarkSpec define la marca de agua en JSON.
@@ -24,12 +25,17 @@ type WatermarkSpec struct {
 
 // BlockSpec representa un elemento individual del reporte en formato JSON.
 type BlockSpec struct {
-	Type        string           `json:"type"` // "heading", "paragraph", "table", "chart", "metric_cards", "divider", "page_break"
-	Heading     *HeadingSpec     `json:"heading,omitempty"`
-	Paragraph   *ParagraphSpec   `json:"paragraph,omitempty"`
-	Table       *TableSpec       `json:"table,omitempty"`
-	Chart       *ChartSpec       `json:"chart,omitempty"`
-	MetricCards *MetricCardsSpec `json:"metric_cards,omitempty"`
+	Type          string             `json:"type"` // "heading", "paragraph", "table", "chart", "metric_cards", "image", "qrcode", "bullet_list", "signature", "invoice_header", "divider", "page_break"
+	Heading       *HeadingSpec       `json:"heading,omitempty"`
+	Paragraph     *ParagraphSpec     `json:"paragraph,omitempty"`
+	Table         *TableSpec         `json:"table,omitempty"`
+	Chart         *ChartSpec         `json:"chart,omitempty"`
+	MetricCards   *MetricCardsSpec   `json:"metric_cards,omitempty"`
+	Image         *ImageSpec         `json:"image,omitempty"`
+	QRCode        *QRCodeSpec        `json:"qrcode,omitempty"`
+	BulletList    *BulletListSpec    `json:"bullet_list,omitempty"`
+	Signature     *SignatureSpec     `json:"signature,omitempty"`
+	InvoiceHeader *InvoiceHeaderSpec `json:"invoice_header,omitempty"`
 }
 
 type HeadingSpec struct {
@@ -89,6 +95,56 @@ type MetricCardSpec struct {
 	Change      string `json:"change,omitempty"`
 	IsPositive  bool   `json:"is_positive"`
 	Description string `json:"description,omitempty"`
+}
+
+type ImageSpec struct {
+	Path   string  `json:"path,omitempty"`   // Ruta local, URL (http/https) o base64 (data:image/...)
+	Data   string  `json:"data,omitempty"`   // Base64 crudo o data URI alternativo
+	Width  float64 `json:"width,omitempty"`  // mm
+	Height float64 `json:"height,omitempty"` // mm
+	Align  string  `json:"align,omitempty"`  // "left", "center", "right"
+}
+
+type QRCodeSpec struct {
+	Content string  `json:"content"`
+	Size    float64 `json:"size,omitempty"`  // mm (defecto 30)
+	Align   string  `json:"align,omitempty"` // "left", "center", "right"
+}
+
+type BulletListSpec struct {
+	Items      []string `json:"items"`
+	BulletChar string   `json:"bullet_char,omitempty"` // "•", "-", "✓", etc.
+	FontSize   float64  `json:"font_size,omitempty"`
+	Indent     float64  `json:"indent,omitempty"`
+}
+
+type SignatureItemSpec struct {
+	Name    string `json:"name"`
+	Title   string `json:"title,omitempty"`
+	Company string `json:"company,omitempty"`
+}
+
+type SignatureSpec struct {
+	Items     []SignatureItemSpec `json:"items"`
+	LineWidth float64             `json:"line_width,omitempty"`
+}
+
+type InvoicePartySpec struct {
+	Name    string `json:"name"`
+	TaxID   string `json:"tax_id,omitempty"`
+	Address string `json:"address,omitempty"`
+	Phone   string `json:"phone,omitempty"`
+	Email   string `json:"email,omitempty"`
+}
+
+type InvoiceHeaderSpec struct {
+	InvoiceNumber string           `json:"invoice_number"`
+	InvoiceDate   string           `json:"invoice_date,omitempty"`
+	DueDate       string           `json:"due_date,omitempty"`
+	Status        string           `json:"status,omitempty"`
+	StatusColor   string           `json:"status_color,omitempty"`
+	Seller        InvoicePartySpec `json:"seller"`
+	Buyer         InvoicePartySpec `json:"buyer"`
 }
 
 // RequestSpec define la petición recibida por el ejecutable de Go (formato + especificación).
