@@ -18,7 +18,7 @@ func New(title string) *ReportBuilder {
 			Title:        title,
 			Date:         time.Now().Format("2006-01-02"),
 			Theme:        ThemeCorporateBlue,
-			PageSize:     PageSizeA4,
+			PageSize:     PageSizeLetter, // Default: Letter (Carta: 215.9 x 279.4 mm)
 			Orientation:  OrientationPortrait,
 			ShowHeader:   true,
 			ShowFooter:   true,
@@ -114,9 +114,17 @@ func (b *ReportBuilder) SetWatermark(text string, opts ...WatermarkOption) *Repo
 	return b
 }
 
-// SetPageSize configura el tamaño físico de hoja (A4, Letter, Legal).
+// SetPageSize configura el tamaño físico de hoja estándar en inglés (Letter, A4, Legal, A3, A5, Tabloid, Executive).
 func (b *ReportBuilder) SetPageSize(size PageSize) *ReportBuilder {
 	b.doc.PageSize = size
+	return b
+}
+
+// SetCustomPageSize configura un tamaño de hoja con dimensiones personalizadas en milímetros.
+func (b *ReportBuilder) SetCustomPageSize(widthMm, heightMm float64) *ReportBuilder {
+	b.doc.PageSize = PageSizeCustom
+	b.doc.CustomWidth = widthMm
+	b.doc.CustomHeight = heightMm
 	return b
 }
 

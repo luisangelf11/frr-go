@@ -225,6 +225,36 @@ func main() {
 
 ---
 
+## 📄 Page Sizes (Tamaños de Hoja Soportados)
+
+Por defecto, los documentos se generan en tamaño **`Letter`** (Carta). Puedes configurar el formato deseado utilizando los nombres y constantes estándar en inglés:
+
+| Page Size (ID en Inglés) | Constante Go | TypeScript / JS Enum | Dimensiones (Ancho × Alto) | Descripción de Uso |
+| :--- | :--- | :--- | :--- | :--- |
+| **`Letter`** *(Default)* | `reporter.PageSizeLetter` | `PageSize.Letter` | 215.9 × 279.4 mm (8.5 × 11 in) | Estándar en América / Carta *(por defecto)* |
+| **`A4`** | `reporter.PageSizeA4` | `PageSize.A4` | 210.0 × 297.0 mm | Estándar ISO 216 internacional |
+| **`Legal`** | `reporter.PageSizeLegal` | `PageSize.Legal` | 215.9 × 355.6 mm (8.5 × 14 in) | Oficio / contratos y facturas extensas |
+| **`A3`** | `reporter.PageSizeA3` | `PageSize.A3` | 297.0 × 420.0 mm | Tablas anchas, planos y dashboards |
+| **`A5`** | `reporter.PageSizeA5` | `PageSize.A5` | 148.0 × 210.0 mm | Recibos compactos y comprobantes |
+| **`Tabloid`** | `reporter.PageSizeTabloid` | `PageSize.Tabloid` | 279.4 × 431.8 mm (11 × 17 in) | Doble carta / Ledger |
+| **`Executive`** | `reporter.PageSizeExecutive` | `PageSize.Executive` | 184.15 × 266.7 mm (7.25 × 10.5 in) | Formato ejecutivo de correspondencia |
+| **`Custom`** | `reporter.PageSizeCustom` | `PageSize.Custom` | Arbitrario (`widthMm × heightMm`) | Tickets térmicos (ej. 80mm), etiquetas |
+
+### Configuración en Go:
+```go
+// Cambiar a tamaño A4
+doc := reporter.New("Reporte ISO").
+	SetPageSize(reporter.PageSizeA4).
+	Build()
+
+// O definir dimensiones personalizadas (ej. ticket térmico de 80mm x 200mm)
+docCustom := reporter.New("Ticket de Venta").
+	SetCustomPageSize(80.0, 200.0).
+	Build()
+```
+
+---
+
 ## ⚡ Guía Rápida en Node.js (TypeScript / JavaScript)
 
 El SDK de Node.js provee una API fluida idéntica y se comunica en segundo plano con el proceso de Go mediante **Stdio IPC**, logrando tiempos de respuesta de **1 a 3 milisegundos**.

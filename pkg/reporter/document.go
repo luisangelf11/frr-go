@@ -153,6 +153,8 @@ type Document struct {
 	LogoBytes       []byte
 	Theme           Theme
 	PageSize        PageSize
+	CustomWidth     float64 // en mm para PageSizeCustom
+	CustomHeight    float64 // en mm para PageSizeCustom
 	Orientation     Orientation
 	ShowHeader      bool
 	ShowFooter      bool

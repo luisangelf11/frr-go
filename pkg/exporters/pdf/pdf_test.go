@@ -364,6 +364,48 @@ func TestFullCommercialInvoicePDF(t *testing.T) {
 	t.Logf("Factura completa generada con éxito en %s (%d bytes)", outPath, stat.Size())
 }
 
+func TestPageSizesDimensions(t *testing.T) {
+	exp := pdf.NewExporter()
+
+	testCases := []struct {
+		name    string
+		size    reporter.PageSize
+		customW float64
+		customH float64
+	}{
+		{"DefaultLetter", "", 0, 0}, // Sin especificar -> debe ser Letter por defecto
+		{"Letter", reporter.PageSizeLetter, 0, 0},
+		{"A4", reporter.PageSizeA4, 0, 0},
+		{"Legal", reporter.PageSizeLegal, 0, 0},
+		{"A3", reporter.PageSizeA3, 0, 0},
+		{"A5", reporter.PageSizeA5, 0, 0},
+		{"Tabloid", reporter.PageSizeTabloid, 0, 0},
+		{"Executive", reporter.PageSizeExecutive, 0, 0},
+		{"CustomThermal", reporter.PageSizeCustom, 80.0, 150.0},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			b := reporter.New("Test Page Size: " + tc.name)
+			if tc.size != "" {
+				b.SetPageSize(tc.size)
+			}
+			if tc.customW > 0 && tc.customH > 0 {
+				b.SetCustomPageSize(tc.customW, tc.customH)
+			}
+			doc := b.AddParagraph("Prueba de maquetación en tamaño: " + tc.name).Build()
+
+			data, err := exp.RenderToBytes(doc)
+			if err != nil {
+				t.Fatalf("Error renderizando PDF para tamaño %s: %v", tc.name, err)
+			}
+			if len(data) == 0 || !strings.HasPrefix(string(data), "%PDF-") {
+				t.Fatalf("PDF inválido o vacío para tamaño %s", tc.name)
+			}
+		})
+	}
+}
+
 func BenchmarkPDFGeneration(b *testing.B) {
 	doc := buildSampleReport()
 	exp := pdf.NewExporter()

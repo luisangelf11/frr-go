@@ -131,14 +131,38 @@ func (e *Exporter) RenderToBytes(doc *reporter.Document) ([]byte, error) {
 		orientation = "L"
 	}
 
-	pageSize := "A4"
-	if doc.PageSize == reporter.PageSizeLetter {
-		pageSize = "Letter"
-	} else if doc.PageSize == reporter.PageSizeLegal {
-		pageSize = "Legal"
+	var pdf *fpdf.Fpdf
+	if (doc.PageSize == reporter.PageSizeCustom || (doc.CustomWidth > 0 && doc.CustomHeight > 0)) && doc.CustomWidth > 0 && doc.CustomHeight > 0 {
+		pdf = fpdf.NewCustom(&fpdf.InitType{
+			OrientationStr: orientation,
+			UnitStr:        "mm",
+			Size:           fpdf.SizeType{Wd: doc.CustomWidth, Ht: doc.CustomHeight},
+		})
+	} else if doc.PageSize == reporter.PageSizeExecutive {
+		pdf = fpdf.NewCustom(&fpdf.InitType{
+			OrientationStr: orientation,
+			UnitStr:        "mm",
+			Size:           fpdf.SizeType{Wd: 184.15, Ht: 266.7},
+		})
+	} else {
+		pageSize := "Letter" // Default: Letter (Carta: 215.9 x 279.4 mm)
+		switch doc.PageSize {
+		case reporter.PageSizeA4:
+			pageSize = "A4"
+		case reporter.PageSizeLegal:
+			pageSize = "Legal"
+		case reporter.PageSizeA3:
+			pageSize = "A3"
+		case reporter.PageSizeA5:
+			pageSize = "A5"
+		case reporter.PageSizeTabloid:
+			pageSize = "Tabloid"
+		default:
+			pageSize = "Letter"
+		}
+		pdf = fpdf.New(orientation, "mm", pageSize, "")
 	}
 
-	pdf := fpdf.New(orientation, "mm", pageSize, "")
 	pdf.SetTitle(doc.Title, true)
 	if doc.Author != "" {
 		pdf.SetAuthor(doc.Author, true)

@@ -7,7 +7,9 @@ type ReportSpec struct {
 	Author          string         `json:"author,omitempty"`
 	Date            string         `json:"date,omitempty"`
 	Theme           string         `json:"theme,omitempty"`       // "corporate_blue", "emerald", "dark_slate"
-	PageSize        string         `json:"page_size,omitempty"`   // "A4", "Letter", "Legal"
+	PageSize        string         `json:"page_size,omitempty"`   // "Letter" (default), "A4", "Legal", "A3", "A5", "Tabloid", "Executive", "Custom"
+	CustomWidth     float64        `json:"custom_width,omitempty"`
+	CustomHeight    float64        `json:"custom_height,omitempty"`
 	Orientation     string         `json:"orientation,omitempty"` // "portrait", "landscape"
 	ShowTitleBanner *bool          `json:"show_title_banner,omitempty"`
 	Watermark       *WatermarkSpec `json:"watermark,omitempty"`

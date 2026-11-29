@@ -6,9 +6,14 @@ import "github.com/luisangelf11/frr-go/pkg/charts"
 type PageSize string
 
 const (
-	PageSizeA4     PageSize = "A4"
-	PageSizeLetter PageSize = "Letter"
-	PageSizeLegal  PageSize = "Legal"
+	PageSizeLetter    PageSize = "Letter"    // Default (Carta: 215.9 x 279.4 mm)
+	PageSizeA4        PageSize = "A4"        // ISO 216 (210 x 297 mm)
+	PageSizeLegal     PageSize = "Legal"     // Legal / Oficio (215.9 x 355.6 mm)
+	PageSizeA3        PageSize = "A3"        // ISO 216 (297 x 420 mm)
+	PageSizeA5        PageSize = "A5"        // ISO 216 (148 x 210 mm)
+	PageSizeTabloid   PageSize = "Tabloid"   // Tabloid / Ledger (279.4 x 431.8 mm)
+	PageSizeExecutive PageSize = "Executive" // Executive (184.15 x 266.7 mm)
+	PageSizeCustom    PageSize = "Custom"    // Custom dimensions
 )
 
 // Orientation representa la orientación de página.

@@ -42,14 +42,32 @@ func ConvertSpecToDoc(s ReportSpec) *reporter.Document {
 		b.SetTheme(reporter.ThemeCorporateBlue)
 	}
 
-	// Tamaño de página
-	switch strings.ToUpper(s.PageSize) {
-	case "LETTER", "CARTA":
-		b.SetPageSize(reporter.PageSizeLetter)
+	// Tamaño de página (Default: Letter)
+	switch strings.ToUpper(strings.TrimSpace(s.PageSize)) {
+	case "A4":
+		b.SetPageSize(reporter.PageSizeA4)
 	case "LEGAL", "OFICIO":
 		b.SetPageSize(reporter.PageSizeLegal)
+	case "A3":
+		b.SetPageSize(reporter.PageSizeA3)
+	case "A5":
+		b.SetPageSize(reporter.PageSizeA5)
+	case "TABLOID", "TABLOIDE", "LEDGER":
+		b.SetPageSize(reporter.PageSizeTabloid)
+	case "EXECUTIVE", "EJECUTIVO":
+		b.SetPageSize(reporter.PageSizeExecutive)
+	case "CUSTOM", "PERSONALIZADO":
+		if s.CustomWidth > 0 && s.CustomHeight > 0 {
+			b.SetCustomPageSize(s.CustomWidth, s.CustomHeight)
+		} else {
+			b.SetPageSize(reporter.PageSizeLetter)
+		}
 	default:
-		b.SetPageSize(reporter.PageSizeA4)
+		if s.CustomWidth > 0 && s.CustomHeight > 0 {
+			b.SetCustomPageSize(s.CustomWidth, s.CustomHeight)
+		} else {
+			b.SetPageSize(reporter.PageSizeLetter) // Default: Letter
+		}
 	}
 
 	// Orientación

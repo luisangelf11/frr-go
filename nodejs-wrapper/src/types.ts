@@ -19,9 +19,14 @@ export enum TextAlign {
 }
 
 export enum PageSize {
-  A4 = 'A4',
-  Letter = 'Letter',
-  Legal = 'Legal',
+  Letter = 'Letter',       // Default (Carta: 215.9 x 279.4 mm)
+  A4 = 'A4',               // ISO 216 (210 x 297 mm)
+  Legal = 'Legal',         // Legal / Oficio (215.9 x 355.6 mm)
+  A3 = 'A3',               // ISO 216 (297 x 420 mm)
+  A5 = 'A5',               // ISO 216 (148 x 210 mm)
+  Tabloid = 'Tabloid',     // Tabloid / Ledger (279.4 x 431.8 mm)
+  Executive = 'Executive', // Executive (184.15 x 266.7 mm)
+  Custom = 'Custom',       // Custom dimensions
 }
 
 export enum Orientation {
@@ -227,6 +232,8 @@ export interface ReportSpec {
   date?: string;
   theme?: string;
   page_size?: string;
+  custom_width?: number;
+  custom_height?: number;
   orientation?: string;
   show_title_banner?: boolean;
   watermark?: WatermarkConfig;

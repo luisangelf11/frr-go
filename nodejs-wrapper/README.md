@@ -168,6 +168,36 @@ async function generateInvoice() {
 
 ---
 
+## 📄 Page Sizes (Tamaños de Hoja Soportados)
+
+Por defecto, los documentos se generan en tamaño **`Letter`** (Carta). Puedes configurar el formato deseado utilizando los identificadores estándar en inglés a través del enum `PageSize`:
+
+| Page Size (ID en Inglés) | TypeScript / JS Enum | Dimensiones (Ancho × Alto) | Descripción de Uso |
+| :--- | :--- | :--- | :--- |
+| **`Letter`** *(Default)* | `PageSize.Letter` | 215.9 × 279.4 mm (8.5 × 11 in) | Estándar en América / Carta *(por defecto)* |
+| **`A4`** | `PageSize.A4` | 210.0 × 297.0 mm | Estándar ISO 216 internacional |
+| **`Legal`** | `PageSize.Legal` | 215.9 × 355.6 mm (8.5 × 14 in) | Oficio / contratos y facturas extensas |
+| **`A3`** | `PageSize.A3` | 297.0 × 420.0 mm | Tablas grandes, planos y dashboards |
+| **`A5`** | `PageSize.A5` | 148.0 × 210.0 mm | Recibos compactos y comprobantes |
+| **`Tabloid`** | `PageSize.Tabloid` | 279.4 × 431.8 mm (11 × 17 in) | Doble carta / Ledger |
+| **`Executive`** | `PageSize.Executive` | 184.15 × 266.7 mm (7.25 × 10.5 in) | Formato ejecutivo de correspondencia |
+| **`Custom`** | `PageSize.Custom` | Arbitrario (`widthMm × heightMm`) | Tickets térmicos (ej. 80mm), etiquetas |
+
+### Configuración en TypeScript / JavaScript:
+```typescript
+import { ReportBuilder, PageSize } from 'fast-report-render';
+
+// Cambiar a tamaño A4 o Legal
+const report = new ReportBuilder('Reporte Legal')
+  .setPageSize(PageSize.Legal);
+
+// O definir dimensiones personalizadas (ej. ticket de 80mm x 200mm)
+const ticket = new ReportBuilder('Ticket')
+  .setCustomPageSize(80, 200);
+```
+
+---
+
 ## 🎨 Temas Visuales Disponibles
 
 `fast-report-render` incluye temas diseñados profesionalmente para ajustar paletas de colores en PDF y Excel:

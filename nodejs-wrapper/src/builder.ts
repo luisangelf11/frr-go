@@ -28,7 +28,7 @@ export class ReportBuilder {
       title,
       date: new Date().toISOString().split('T')[0],
       theme: Theme.CorporateBlue,
-      page_size: PageSize.A4,
+      page_size: PageSize.Letter,
       orientation: Orientation.Portrait,
       blocks: [],
     };
@@ -61,6 +61,13 @@ export class ReportBuilder {
 
   public setPageSize(size: PageSize): this {
     this.spec.page_size = size;
+    return this;
+  }
+
+  public setCustomPageSize(widthMm: number, heightMm: number): this {
+    this.spec.page_size = PageSize.Custom;
+    this.spec.custom_width = widthMm;
+    this.spec.custom_height = heightMm;
     return this;
   }
 
