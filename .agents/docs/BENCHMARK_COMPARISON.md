@@ -1,10 +1,9 @@
-# Comparativa de Rendimiento y Arquitectura: frr-go vs QuestPDF vs PDFKit
+# Comparativa de Rendimiento y Arquitectura: frr-go vs PDFKit (KitPDF)
 
-Este documento presenta un análisis técnico y empírico comparando tres de los motores de generación de reportes más relevantes en la industria moderna:
+Este documento presenta un análisis técnico y empírico comparando la arquitectura y el rendimiento de:
 
-1. **`frr-go` / `fast-report-render`**: Motor en Go nativo y wrapper para Node.js mediante arquitectura Persistent Worker IPC.
-2. **`QuestPDF`**: El motor líder de alto rendimiento en el ecosistema .NET (C#) basado en Google Skia (SkiaSharp).
-3. **`PDFKit`**: La biblioteca por defecto más utilizada para generación programática en el ecosistema Node.js / JavaScript.
+1. **`frr-go` / `fast-report-render`**: Motor de reportes ultra-rápido en Go nativo y wrapper para Node.js mediante arquitectura Persistent Worker IPC.
+2. **`PDFKit` (KitPDF)**: La biblioteca por defecto más extendida para la generación programática de PDFs en el ecosistema Node.js / JavaScript.
 
 ---
 
@@ -18,7 +17,6 @@ Todas las pruebas se ejecutaron sobre hardware real idéntico bajo condiciones c
 - **Runtimes**:
   - Go: `go1.26.4 windows/amd64`
   - Node.js: `v24.15.0`
-  - .NET: `10.0.101 (Release build)`
 - **Carga de prueba**: Documento empresarial estándar A4 compuesto por:
   - Título y subtítulo con estilos corporativos.
   - 2 tarjetas KPI de resumen financiero (Ingresos y Transacciones).
@@ -39,9 +37,8 @@ Todas las pruebas se ejecutaron sobre hardware real idéntico bajo condiciones c
 | Motor / Biblioteca | Runtime / Entorno | Latencia Media | Mediana (P50) | Percentil 95 (P95) | Mínimo | Máximo | Throughput | Peso del PDF |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 🥇 **`frr-go` (Nativo)** | Go 1.26 (Compilado) | **0.82 ms** | **0.81 ms** | **1.05 ms** | 0.71 ms | 1.30 ms | **~1,218 doc/s** | 3.5 KB |
-| 🥈 **`fast-report-render`** | Node.js + Go IPC | **0.98 ms** | **0.97 ms** | **1.24 ms** | 0.75 ms | 1.43 ms | **~1,023 doc/s** | 3.5 KB |
-| 🥉 **`PDFKit`** | Node.js (V8 puro) | **6.15 ms** | **5.79 ms** | **8.47 ms** | 4.63 ms | 14.33 ms | **~163 doc/s** | 3.0 KB |
-| 4️⃣ **`QuestPDF`** | .NET 10 (SkiaSharp) | **11.99 ms** | **11.43 ms** | **16.82 ms** | 9.95 ms | 18.29 ms | **~83 doc/s** | 48.3 KB |
+| 🥈 **`fast-report-render`** | Node.js + Go Worker IPC | **0.98 ms** | **0.97 ms** | **1.24 ms** | 0.75 ms | 1.43 ms | **~1,023 doc/s** | 3.5 KB |
+| 🥉 **`PDFKit`** | Node.js (V8 JS puro) | **6.15 ms** | **5.79 ms** | **8.47 ms** | 4.63 ms | 14.33 ms | **~163 doc/s** | 3.0 KB |
 
 ---
 
@@ -51,18 +48,18 @@ Todas las pruebas se ejecutaron sobre hardware real idéntico bajo condiciones c
 ```mermaid
 xychart-beta
     title "Latencia Media por Reporte (Milisegundos - Menor es Mejor)"
-    x-axis ["frr-go (Go)", "fast-report-render (Node)", "PDFKit (Node)", "QuestPDF (.NET)"]
-    y-axis "Milisegundos" 0 --> 13
-    bar [0.82, 0.98, 6.15, 11.99]
+    x-axis ["frr-go (Go Nativo)", "fast-report-render (Node.js)", "PDFKit (Node.js)"]
+    y-axis "Milisegundos" 0 --> 8
+    bar [0.82, 0.98, 6.15]
 ```
 
 ### Throughput de Generación (Mayor es mejor)
 ```mermaid
 xychart-beta
     title "Throughput de Generación (Documentos por Segundo - Mayor es Mejor)"
-    x-axis ["frr-go (Go)", "fast-report-render (Node)", "PDFKit (Node)", "QuestPDF (.NET)"]
+    x-axis ["frr-go (Go Nativo)", "fast-report-render (Node.js)", "PDFKit (Node.js)"]
     y-axis "Documentos / segundo" 0 --> 1300
-    bar [1218, 1023, 163, 83]
+    bar [1218, 1023, 163]
 ```
 
 ---
@@ -70,46 +67,28 @@ xychart-beta
 ## 4. Análisis Arquitectónico y Cuellos de Botella
 
 ### 1. `frr-go` / `fast-report-render` (Go + Stdio Binary IPC)
-- **Por qué es el más rápido**:
-  - Compilado nativo sin máquina virtual ni garbage collector pesado compitiendo por pausas largas.
-  - El motor de diseño vectorial calcula geometría plana directamente en memoria contigua.
-  - Al invocarse desde Node.js, utiliza el protocolo de **Worker Persistente**: el proceso Go se inicia una sola vez y escucha tramas binarias pre-fijadas por longitud de 4 bytes (`uint32be`). Esto evita los ~20 ms de arranque del sistema operativo y traslada el cómputo fuera del hilo de Node.js.
-  - **Impacto en el Event Loop de Node.js**: Prácticamente nulo. El Event Loop solo escribe y lee buffers de sockets/pipes sin bloquearse.
+- **Por qué es más rápido**:
+  - Compilado nativo sin máquina virtual ni garbage collector pesado compitiendo con el Event Loop.
+  - El motor vectorial calcula geometría plana directamente en memoria contigua.
+  - Al invocarse desde Node.js, utiliza el protocolo de **Worker Persistente**: el proceso Go se inicia una sola vez y escucha tramas binarias prefijadas por longitud de 4 bytes (`uint32be`). Esto evita los ~20 ms de arranque del sistema operativo y traslada el cómputo fuera del hilo de Node.js.
+  - **Impacto en el Event Loop de Node.js**: Cero bloqueo. El Event Loop de Node.js solo envía y recibe streams binarios en memoria, permitiendo atender miles de solicitudes concurrentes.
 
 ### 2. `PDFKit` (JavaScript Puro sobre V8)
 - **Comportamiento**:
   - Genera llamadas imperativas directas (`doc.text()`, `doc.rect()`).
-  - No cuenta con motor de layout automático: el desarrollador debe calcular manualmente las coordenadas $(x, y)$, los anchos de columnas y el salto de página, o añadir librerías adicionales que suman lentitud (como `pdfmake` o `pdfkit-table`).
-  - **Cuello de Botella**: Es monohilo en Node.js. Ejecutar 100 reportes consume **615 ms de bloqueo total del hilo de Node.js**. Durante ese tiempo, la API web no puede procesar otras peticiones HTTP entrantes.
-
-### 3. `QuestPDF` (.NET C# sobre SkiaSharp)
-- **Comportamiento**:
-  - Cuenta con un motor de layout declarativo excepcional y muy expresivo (similar al modelo de cajas flexibles de Flutter).
-  - **Cuello de Botella**: Para dibujar cada primitiva utiliza **SkiaSharp** (bindings C# sobre la biblioteca C++ Google Skia). Esto introduce:
-    1. Traspaso constante de contexto administrado a no administrado (P/Invoke entre C# y C++).
-    2. Instanciación de árboles de objetos DOM en memoria que luego son convertidos a comandos de dibujo de Skia.
-    3. Metadatos y fuentes incrustadas pesadas que resultan en archivos de **48.3 KB** (13.8 veces más pesados que los 3.5 KB de `frr-go`).
+  - No cuenta con motor de layout automático: el desarrollador debe calcular manualmente las coordenadas $(x, y)$, los anchos de columnas y el salto de página, o añadir librerías adicionales que suman lentitud.
+  - **Cuello de Botella**: Es monohilo en Node.js. Ejecutar 100 reportes consume **más de 600 ms de bloqueo del hilo de Node.js**, congelando otras peticiones HTTP concurrentes.
 
 ---
 
-## 5. Matriz Comparativa de Capacidades y Negocio
+## 5. Matriz Comparativa de Capacidades
 
-| Criterio | `frr-go` / `fast-report-render` | `PDFKit` | `QuestPDF` |
-| :--- | :--- | :--- | :--- |
-| **Velocidad relativa** | **14.6x más rápido** que QuestPDF<br/>**6.3x más rápido** que PDFKit | Línea base en Node.js | Alto rendimiento en .NET |
-| **Capacidad Multiformato** | **PDF + Excel (.xlsx) + CSV** | Solo PDF | Solo PDF |
-| **Gráficos Integrados** | **Sí**: Barras, Líneas, Pastel y Dona vectoriales nativos (0 dependencias) | No (dibujo manual de primitivas o SVG externo) | Requiere librerías externas o canvas Skia |
-| **Soporte de Tablas** | **Automático**: Zebra striping, anchos, saltos de página con cabecera repetida | Manual (o requiere `pdfkit-table`) | **Automático** (excelente motor de tablas) |
-| **Arranque en Frío** | Inmediato (~3-5 ms) | Inmediato (~5 ms) | Dependiente del JIT de .NET (~50-150 ms) |
-| **Peso del Ejecutable / Binario** | **~3.6 MB** (estático, zero-CGO) | Dependencias de npm (~8 MB) | Runtime .NET + DLLs Skia (~60+ MB) |
-| **Modelo de Licencia** | **MIT (100% Libre y Gratuito)** | **MIT (100% Libre y Gratuito)** | **Dual / Comercial** (De pago para empresas con facturación > $1M USD) |
-
----
-
-## 6. Conclusión y Recomendación
-
-1. **Para aplicaciones en Node.js**:
-   `fast-report-render` supera a `PDFKit` por un factor de **6.3x en velocidad**, elimina el bloqueo del Event Loop del servidor y añade tablas con zebra striping, tarjetas KPI, gráficos vectoriales nativos y exportación simultánea a Excel y CSV.
-
-2. **Frente a QuestPDF (.NET)**:
-   Aunque `QuestPDF` ofrece una ergonomía de layout sobresaliente para el mundo C#, **`frr-go` es 14 veces más rápido** en generación directa, produce archivos PDF 13 veces más livianos, no requiere el runtime de .NET ni dependencias de C++ (SkiaSharp), y mantiene una licencia abierta MIT sin restricciones comerciales.
+| Criterio | `frr-go` / `fast-report-render` | `PDFKit` (KitPDF) |
+| :--- | :--- | :--- |
+| **Velocidad relativa** | **6.3x más rápido en Node.js** (~0.98 ms)<br/>**7.5x más rápido en Go nativo** (~0.82 ms) | Línea base en Node.js (~6.15 ms) |
+| **Bloqueo del Event Loop** | **Cero** (cómputo aislado en Worker Go) | **Alto** (cómputo CPU-bound en hilo único V8) |
+| **Capacidad Multiformato** | **PDF + Excel (.xlsx) + CSV** | Solo PDF |
+| **Gráficos Integrados** | **Sí**: Barras, Líneas, Pastel y Dona vectoriales 1:1 nativos | No (dibujo manual de primitivas o SVG externo) |
+| **Marcas de Agua** | **Sí**: Fondo diagonal con opacidad configurable | Manual |
+| **Soporte de Tablas** | **Automático**: Auto-ajuste proporcional por contenido, zebra striping y repetición de cabeceras | Manual (o requiere plugins adicionales) |
+| **Licencia** | **MIT (100% Libre y Gratuito)** | **MIT (100% Libre y Gratuito)** |
