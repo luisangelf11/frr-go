@@ -131,6 +131,14 @@ export interface BlockSpec {
   };
 }
 
+export interface WatermarkConfig {
+  text: string;
+  color?: string;
+  opacity?: number;
+  fontSize?: number;
+  angle?: number;
+}
+
 export interface ReportSpec {
   title: string;
   subtitle?: string;
@@ -139,6 +147,7 @@ export interface ReportSpec {
   theme?: string;
   page_size?: string;
   orientation?: string;
+  watermark?: WatermarkConfig;
   blocks: BlockSpec[];
 }
 

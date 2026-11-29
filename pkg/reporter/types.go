@@ -89,3 +89,12 @@ var (
 		BorderColor:       charts.HexColor("#CBD5E1"),
 	}
 )
+
+// WatermarkConfig define la configuración visual de una marca de agua.
+type WatermarkConfig struct {
+	Text     string       `json:"text"`
+	Color    charts.Color `json:"color,omitempty"`
+	Opacity  float64      `json:"opacity,omitempty"`  // Opacidad de 0.0 a 1.0 (defecto: 0.12)
+	FontSize float64      `json:"font_size,omitempty"` // Tamaño en puntos (defecto: 52.0)
+	Angle    float64      `json:"angle,omitempty"`     // Ángulo en grados (defecto: 45.0)
+}

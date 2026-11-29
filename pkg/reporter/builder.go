@@ -67,6 +67,53 @@ func (b *ReportBuilder) SetTheme(theme Theme) *ReportBuilder {
 	return b
 }
 
+// WatermarkOption define modificadores funcionales para marcas de agua.
+type WatermarkOption func(*WatermarkConfig)
+
+// WithWatermarkColor define un color personalizado para la marca de agua.
+func WithWatermarkColor(color charts.Color) WatermarkOption {
+	return func(w *WatermarkConfig) {
+		w.Color = color
+	}
+}
+
+// WithWatermarkOpacity define la opacidad (0.0 a 1.0, típicamente 0.08 a 0.20).
+func WithWatermarkOpacity(opacity float64) WatermarkOption {
+	return func(w *WatermarkConfig) {
+		w.Opacity = opacity
+	}
+}
+
+// WithWatermarkFontSize define el tamaño de fuente en puntos tipográficos.
+func WithWatermarkFontSize(size float64) WatermarkOption {
+	return func(w *WatermarkConfig) {
+		w.FontSize = size
+	}
+}
+
+// WithWatermarkAngle define el ángulo de inclinación en grados (defecto: 45.0 diagonal).
+func WithWatermarkAngle(angle float64) WatermarkOption {
+	return func(w *WatermarkConfig) {
+		w.Angle = angle
+	}
+}
+
+// SetWatermark configura una marca de agua de fondo para todas las páginas del reporte.
+func (b *ReportBuilder) SetWatermark(text string, opts ...WatermarkOption) *ReportBuilder {
+	wm := &WatermarkConfig{
+		Text:     text,
+		Color:    charts.HexColor("#9CA3AF"),
+		Opacity:  0.12,
+		FontSize: 52.0,
+		Angle:    45.0,
+	}
+	for _, opt := range opts {
+		opt(wm)
+	}
+	b.doc.Watermark = wm
+	return b
+}
+
 // SetPageSize configura el tamaño físico de hoja (A4, Letter, Legal).
 func (b *ReportBuilder) SetPageSize(size PageSize) *ReportBuilder {
 	b.doc.PageSize = size

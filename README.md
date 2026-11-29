@@ -116,6 +116,7 @@ func main() {
 		SetAuthor("Departamento de Finanzas").
 		SetDate("2026-03-31").
 		SetTheme(reporter.ThemeCorporateBlue).
+		SetWatermark("CONFIDENCIAL", reporter.WithWatermarkOpacity(0.12)).
 		// Tarjetas de Métricas (KPIs)
 		AddMetricCards(
 			reporter.MetricCard{Title: "VENTAS TOTALES", Value: "$44,850.50", Change: "+18.4%", IsPositive: true},

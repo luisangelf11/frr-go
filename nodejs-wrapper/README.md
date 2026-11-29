@@ -132,7 +132,44 @@ const report = new ReportBuilder()
     headerText: '#FFFFFF',
     text: '#1F2937',
     alternateRow: '#F5F3FF' // Fila zebra suave
-  });
+});
+```
+
+---
+
+## 🔒 Marcas de Agua (Watermarks)
+
+Puedes estampar marcas de agua diagonales como capa de fondo en todas las páginas del reporte con opacidad sutil:
+
+```typescript
+// Marca de agua simple
+report.setWatermark('CONFIDENCIAL', 0.12);
+
+// O con configuración detallada
+report.setWatermark({
+  text: 'BORRADOR',
+  color: '#EF4444', // Rojo sutil
+  opacity: 0.15,
+  fontSize: 60,
+  angle: 45 // Grados diagonales
+});
+```
+
+---
+
+## 📋 Tablas con Auto-Ajuste Inteligente
+
+Las tablas calculan automáticamente el ancho de cada columna midiendo la longitud real del texto, asignando espacio compacto a identificadores cortos y expandiendo columnas descriptivas sin desbordes:
+
+```typescript
+report.addTable({
+  headers: ['ID', 'Descripción del Servicio', 'Cant.', 'Precio', 'Total'],
+  rows: [
+    ['SVC-01', 'Implementación de arquitectura de alta velocidad', '1', '€ 4,500.00', '€ 4,500.00'],
+    ['SVC-02', 'Licencia anual de plataforma', '12', '€ 150.00', '€ 1,800.00']
+  ],
+  zebraStriping: true
+});
 ```
 
 ---

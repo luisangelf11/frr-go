@@ -2,7 +2,7 @@ package pdf
 
 import (
 	"math"
-	"unicode/utf8"
+	"strings"
 
 	"github.com/go-pdf/fpdf"
 	"github.com/luisangelf11/frr-go/pkg/reporter"
@@ -18,12 +18,12 @@ func renderTable(pdf *fpdf.Fpdf, tr func(string) string, t *reporter.TableBlock,
 		return startY
 	}
 
-	// 1. Calcular anchos de columna
-	colWidths := calculateColumnWidths(pdf, t, availWidth, numCols)
+	// 1. Calcular anchos de columna con auto-ajuste inteligente por contenido
+	colWidths := calculateColumnWidths(pdf, tr, t, availWidth, numCols)
 
 	// Alturas base
 	lineHeight := 4.5
-	cellPadding := 2.0
+	cellPadding := 2.5
 	curY := startY
 
 	// Función auxiliar para dibujar la cabecera
@@ -166,9 +166,9 @@ func renderTable(pdf *fpdf.Fpdf, tr func(string) string, t *reporter.TableBlock,
 	return curY
 }
 
-// calculateColumnWidths deduce anchos de columna basados en contenido o configuración.
-func calculateColumnWidths(pdf *fpdf.Fpdf, t *reporter.TableBlock, availWidth float64, numCols int) []float64 {
-	// Si el usuario especificó anchos explícitos
+// calculateColumnWidths deduce anchos de columna basados en contenido medido o configuración explícita.
+func calculateColumnWidths(pdf *fpdf.Fpdf, tr func(string) string, t *reporter.TableBlock, availWidth float64, numCols int) []float64 {
+	// 1. Si el usuario especificó anchos explícitos
 	if len(t.ColumnWidths) == numCols {
 		totalSet := 0.0
 		for _, w := range t.ColumnWidths {
@@ -183,55 +183,96 @@ func calculateColumnWidths(pdf *fpdf.Fpdf, t *reporter.TableBlock, availWidth fl
 		}
 	}
 
-	// Auto-cálculo basado en cantidad real de caracteres (runas UTF-8)
-	maxLengths := make([]float64, numCols)
+	// 2. Auto-cálculo inteligente basado en el ancho real en puntos del texto
+	cellPaddingTotal := 5.0 // 2.5mm a cada lado
+	minWidths := make([]float64, numCols)
+	desiredWidths := make([]float64, numCols)
+
+	// Medir cabeceras
+	pdf.SetFont("Arial", "B", 8.5)
 	for i := 0; i < numCols; i++ {
-		headerLen := 5.0
+		headerText := ""
 		if i < len(t.Headers) {
-			headerLen = math.Max(headerLen, float64(utf8.RuneCountInString(t.Headers[i])))
+			headerText = tr(t.Headers[i])
 		}
-		maxLengths[i] = headerLen
+		wHeader := pdf.GetStringWidth(headerText) + cellPaddingTotal
+		minWidths[i] = math.Max(12.0, wHeader)
+		desiredWidths[i] = math.Max(minWidths[i], wHeader)
 	}
 
+	// Medir filas de datos
+	pdf.SetFont("Arial", "", 8.0)
 	evalRows := len(t.Rows)
-	if evalRows > 25 {
-		evalRows = 25
+	if evalRows > 60 {
+		evalRows = 60
 	}
 
 	for r := 0; r < evalRows; r++ {
 		row := t.Rows[r]
 		for c := 0; c < numCols; c++ {
 			if c < len(row) {
-				l := float64(utf8.RuneCountInString(row[c]))
-				if l > maxLengths[c] {
-					maxLengths[c] = math.Min(35.0, l)
+				text := tr(row[c])
+				fullW := pdf.GetStringWidth(text) + cellPaddingTotal
+				if fullW > desiredWidths[c] {
+					desiredWidths[c] = fullW
+				}
+
+				// Medir la palabra más larga indivisible para evitar desbordes
+				words := strings.Fields(text)
+				for _, word := range words {
+					wordW := pdf.GetStringWidth(word) + cellPaddingTotal
+					if wordW > minWidths[c] {
+						minWidths[c] = wordW
+					}
 				}
 			}
 		}
 	}
 
-	totalLength := 0.0
-	for _, l := range maxLengths {
-		totalLength += l
+	// Limitar desiredWidth a un máximo razonable por columna (ej: 65% del ancho de página)
+	maxAllowedColWidth := availWidth * 0.65
+	for i := range desiredWidths {
+		if desiredWidths[i] > maxAllowedColWidth {
+			desiredWidths[i] = maxAllowedColWidth
+		}
+	}
+
+	sumDesired := 0.0
+	sumMin := 0.0
+	for i := 0; i < numCols; i++ {
+		sumDesired += desiredWidths[i]
+		sumMin += minWidths[i]
 	}
 
 	res := make([]float64, numCols)
-	minColWidth := 16.0
-	for i := 0; i < numCols; i++ {
-		calculated := (maxLengths[i] / totalLength) * availWidth
-		if calculated < minColWidth {
-			calculated = minColWidth
+
+	// Caso A: Todo el texto cabe sin necesidad de saltos de línea
+	if sumDesired <= availWidth {
+		extraSpace := availWidth - sumDesired
+		for i := 0; i < numCols; i++ {
+			ratio := desiredWidths[i] / sumDesired
+			res[i] = desiredWidths[i] + (extraSpace * ratio)
 		}
-		res[i] = calculated
+		return res
 	}
 
-	sum := 0.0
-	for _, w := range res {
-		sum += w
-	}
-	for i := range res {
-		res[i] = (res[i] / sum) * availWidth
+	// Caso B: El texto requiere wrap; distribuir el espacio sobrante proporcional a la demanda
+	if sumMin < availWidth {
+		availableExtra := availWidth - sumMin
+		extraDemand := sumDesired - sumMin
+		if extraDemand <= 0 {
+			extraDemand = 1.0
+		}
+		for i := 0; i < numCols; i++ {
+			flex := (desiredWidths[i] - minWidths[i]) / extraDemand
+			res[i] = minWidths[i] + (availableExtra * flex)
+		}
+		return res
 	}
 
+	// Caso C: Pantalla muy estrecha; escalar los mínimos
+	for i := 0; i < numCols; i++ {
+		res[i] = (minWidths[i] / sumMin) * availWidth
+	}
 	return res
 }

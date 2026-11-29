@@ -9,6 +9,7 @@ import {
   Theme,
   PageSize,
   Orientation,
+  WatermarkConfig,
   ExportFormat,
 } from './types';
 import { GoWorkerManager } from './worker';
@@ -59,6 +60,21 @@ export class ReportBuilder {
 
   public setOrientation(orientation: Orientation): this {
     this.spec.orientation = orientation;
+    return this;
+  }
+
+  public setWatermark(watermarkOrText: WatermarkConfig | string, opacity?: number): this {
+    if (typeof watermarkOrText === 'string') {
+      this.spec.watermark = {
+        text: watermarkOrText,
+        opacity: opacity ?? 0.12,
+        angle: 45,
+        fontSize: 52,
+        color: '#9CA3AF',
+      };
+    } else {
+      this.spec.watermark = watermarkOrText;
+    }
     return this;
   }
 

@@ -2,14 +2,24 @@ package spec
 
 // ReportSpec es la estructura JSON interoperable entre Go y Node.js.
 type ReportSpec struct {
-	Title       string      `json:"title"`
-	Subtitle    string      `json:"subtitle,omitempty"`
-	Author      string      `json:"author,omitempty"`
-	Date        string      `json:"date,omitempty"`
-	Theme       string      `json:"theme,omitempty"`       // "corporate_blue", "emerald", "dark_slate"
-	PageSize    string      `json:"page_size,omitempty"`   // "A4", "Letter", "Legal"
-	Orientation string      `json:"orientation,omitempty"` // "portrait", "landscape"
-	Blocks      []BlockSpec `json:"blocks"`
+	Title       string         `json:"title"`
+	Subtitle    string         `json:"subtitle,omitempty"`
+	Author      string         `json:"author,omitempty"`
+	Date        string         `json:"date,omitempty"`
+	Theme       string         `json:"theme,omitempty"`       // "corporate_blue", "emerald", "dark_slate"
+	PageSize    string         `json:"page_size,omitempty"`   // "A4", "Letter", "Legal"
+	Orientation string         `json:"orientation,omitempty"` // "portrait", "landscape"
+	Watermark   *WatermarkSpec `json:"watermark,omitempty"`
+	Blocks      []BlockSpec    `json:"blocks"`
+}
+
+// WatermarkSpec define la marca de agua en JSON.
+type WatermarkSpec struct {
+	Text     string  `json:"text"`
+	Color    string  `json:"color,omitempty"`     // "#9CA3AF"
+	Opacity  float64 `json:"opacity,omitempty"`   // 0.12
+	FontSize float64 `json:"font_size,omitempty"` // 52.0
+	Angle    float64 `json:"angle,omitempty"`     // 45.0
 }
 
 // BlockSpec representa un elemento individual del reporte en formato JSON.

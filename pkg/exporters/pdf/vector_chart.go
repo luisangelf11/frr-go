@@ -1,6 +1,8 @@
 package pdf
 
 import (
+	"math"
+
 	"github.com/go-pdf/fpdf"
 	"github.com/luisangelf11/frr-go/pkg/charts"
 )
@@ -18,10 +20,22 @@ func renderVectorChart(pdf *fpdf.Fpdf, tr func(string) string, ops []charts.Draw
 
 	scaleX := targetW / origW
 	scaleY := targetH / origH
+	offsetX := 0.0
+	offsetY := 0.0
+
+	// Para gráficos circulares (pastel y dona), la escala debe ser isótropa (1:1)
+	// para garantizar un círculo perfecto y evitar deformaciones en elipse.
+	if cfg.Type == charts.ChartTypePie || cfg.Type == charts.ChartTypeDonut {
+		scale := math.Min(scaleX, scaleY)
+		scaleX = scale
+		scaleY = scale
+		offsetX = (targetW - (origW * scale)) / 2.0
+		offsetY = (targetH - (origH * scale)) / 2.0
+	}
 
 	for _, op := range ops {
-		x := startX + (op.X * scaleX)
-		y := startY + (op.Y * scaleY)
+		x := startX + offsetX + (op.X * scaleX)
+		y := startY + offsetY + (op.Y * scaleY)
 
 		switch op.Type {
 		case charts.OpRect:
@@ -43,8 +57,8 @@ func renderVectorChart(pdf *fpdf.Fpdf, tr func(string) string, ops []charts.Draw
 			}
 
 		case charts.OpLine:
-			x2 := startX + (op.X2 * scaleX)
-			y2 := startY + (op.Y2 * scaleY)
+			x2 := startX + offsetX + (op.X2 * scaleX)
+			y2 := startY + offsetY + (op.Y2 * scaleY)
 			if op.StrokeColor != nil {
 				pdf.SetDrawColor(op.StrokeColor.R, op.StrokeColor.G, op.StrokeColor.B)
 			} else {
@@ -80,8 +94,8 @@ func renderVectorChart(pdf *fpdf.Fpdf, tr func(string) string, ops []charts.Draw
 			fpdfPts := make([]fpdf.PointType, len(op.Points))
 			for i, p := range op.Points {
 				fpdfPts[i] = fpdf.PointType{
-					X: startX + (p.X * scaleX),
-					Y: startY + (p.Y * scaleY),
+					X: startX + offsetX + (p.X * scaleX),
+					Y: startY + offsetY + (p.Y * scaleY),
 				}
 			}
 			style := ""

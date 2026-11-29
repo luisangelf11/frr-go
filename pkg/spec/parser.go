@@ -57,6 +57,24 @@ func ConvertSpecToDoc(s ReportSpec) *reporter.Document {
 		b.SetOrientation(reporter.OrientationLandscape)
 	}
 
+	// Marca de agua
+	if s.Watermark != nil && s.Watermark.Text != "" {
+		opts := []reporter.WatermarkOption{}
+		if s.Watermark.Color != "" {
+			opts = append(opts, reporter.WithWatermarkColor(charts.HexColor(s.Watermark.Color)))
+		}
+		if s.Watermark.Opacity > 0 {
+			opts = append(opts, reporter.WithWatermarkOpacity(s.Watermark.Opacity))
+		}
+		if s.Watermark.FontSize > 0 {
+			opts = append(opts, reporter.WithWatermarkFontSize(s.Watermark.FontSize))
+		}
+		if s.Watermark.Angle != 0 {
+			opts = append(opts, reporter.WithWatermarkAngle(s.Watermark.Angle))
+		}
+		b.SetWatermark(s.Watermark.Text, opts...)
+	}
+
 	// Procesar Bloques
 	for _, blk := range s.Blocks {
 		switch strings.ToLower(blk.Type) {

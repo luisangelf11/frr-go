@@ -104,5 +104,6 @@ type Document struct {
 	MarginRight  float64
 	MarginTop    float64
 	MarginBottom float64
+	Watermark    *WatermarkConfig
 	Blocks       []Block
 }

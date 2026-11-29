@@ -99,27 +99,30 @@ func (e *Exporter) RenderToBytes(doc *reporter.Document) ([]byte, error) {
 		})
 	}
 
-	if doc.ShowHeader {
-		pdf.SetHeaderFunc(func() {
-			// En la página 1 dejamos que el título principal brille; en páginas posteriores mostramos encabezado compacto
-			if pdf.PageNo() > 1 {
-				pdf.SetY(marginTop - 6)
-				pdf.SetFont("Arial", "I", 7.5)
-				pdf.SetTextColor(theme.MutedTextColor.R, theme.MutedTextColor.G, theme.MutedTextColor.B)
+	pdf.SetHeaderFunc(func() {
+		// 1. Marca de agua como capa de fondo en cada página
+		if doc.Watermark != nil && doc.Watermark.Text != "" {
+			renderWatermark(pdf, tr, doc.Watermark, pageW, pageH)
+		}
 
-				pdf.SetX(marginLeft)
-				pdf.CellFormat(availWidth/2.0, 5, tr(doc.Title), "", 0, "L", false, 0, "")
+		// 2. En la página 1 dejamos que el título principal brille; en páginas posteriores mostramos encabezado compacto
+		if doc.ShowHeader && pdf.PageNo() > 1 {
+			pdf.SetY(marginTop - 6)
+			pdf.SetFont("Arial", "I", 7.5)
+			pdf.SetTextColor(theme.MutedTextColor.R, theme.MutedTextColor.G, theme.MutedTextColor.B)
 
-				if doc.Date != "" {
-					pdf.CellFormat(availWidth/2.0, 5, tr(doc.Date), "", 0, "R", false, 0, "")
-				}
+			pdf.SetX(marginLeft)
+			pdf.CellFormat(availWidth/2.0, 5, tr(doc.Title), "", 0, "L", false, 0, "")
 
-				pdf.SetDrawColor(theme.BorderColor.R, theme.BorderColor.G, theme.BorderColor.B)
-				pdf.SetLineWidth(0.2)
-				pdf.Line(marginLeft, marginTop-1, pageW-marginRight, marginTop-1)
+			if doc.Date != "" {
+				pdf.CellFormat(availWidth/2.0, 5, tr(doc.Date), "", 0, "R", false, 0, "")
 			}
-		})
-	}
+
+			pdf.SetDrawColor(theme.BorderColor.R, theme.BorderColor.G, theme.BorderColor.B)
+			pdf.SetLineWidth(0.2)
+			pdf.Line(marginLeft, marginTop-1, pageW-marginRight, marginTop-1)
+		}
+	})
 
 	pdf.SetMargins(marginLeft, marginTop, marginRight)
 	pdf.SetAutoPageBreak(false, marginBottom)
@@ -440,4 +443,43 @@ func renderImage(pdf *fpdf.Fpdf, img *reporter.ImageBlock, startX, curY, availW,
 	}
 
 	return curY + h + 5.0
+}
+
+func renderWatermark(pdf *fpdf.Fpdf, tr func(string) string, wm *reporter.WatermarkConfig, pageW, pageH float64) {
+	if wm == nil || wm.Text == "" {
+		return
+	}
+	opacity := wm.Opacity
+	if opacity <= 0 || opacity > 1.0 {
+		opacity = 0.12
+	}
+	fontSize := wm.FontSize
+	if fontSize <= 0 {
+		fontSize = 52.0
+	}
+	angle := wm.Angle
+	if angle == 0 {
+		angle = 45.0
+	}
+	color := wm.Color
+	if color.R == 0 && color.G == 0 && color.B == 0 {
+		color = charts.HexColor("#9CA3AF")
+	}
+
+	pdf.SetAlpha(opacity, "Normal")
+	pdf.SetFont("Arial", "B", fontSize)
+	pdf.SetTextColor(color.R, color.G, color.B)
+
+	translatedText := tr(wm.Text)
+	textW := pdf.GetStringWidth(translatedText)
+
+	cx := pageW / 2.0
+	cy := pageH / 2.0
+
+	pdf.TransformBegin()
+	pdf.TransformRotate(angle, cx, cy)
+	pdf.Text(cx-(textW/2.0), cy+(fontSize*0.35/2.0), translatedText)
+	pdf.TransformEnd()
+
+	pdf.SetAlpha(1.0, "Normal")
 }

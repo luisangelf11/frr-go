@@ -143,6 +143,44 @@ func TestPDFGeneration(t *testing.T) {
 	t.Logf("PDF generado exitosamente en: %s (tamaño: %d bytes)", outPath, len(bytesData))
 }
 
+func TestPDFWatermarkAndTableAutoFit(t *testing.T) {
+	exp := pdf.NewExporter()
+
+	tbl := reporter.NewTable().
+		SetTitle("Tabla con Auto-ajuste de Contenido").
+		SetHeaders("Código", "Descripción Larga del Servicio Contratado", "Cant.", "Precio", "Total").
+		AddRow("SVC-01", "Implementación completa de infraestructura cloud y microservicios", "1", "€ 4,500.00", "€ 4,500.00").
+		AddRow("SVC-02", "Licencia anual de software", "12", "€ 150.00", "€ 1,800.00").
+		AddRow("SVC-03", "Mantenimiento preventivo", "2", "€ 300.00", "€ 600.00").
+		Build()
+
+	pieChart := charts.NewPieChart("Distribución 1:1").
+		SetData([]string{"Alpha", "Beta", "Gamma"}, []float64{50, 30, 20}).
+		Config()
+
+	doc := reporter.New("Reporte con Watermark").
+		SetSubtitle("Prueba de marca de agua y auto-ajuste de celdas").
+		SetWatermark("BORRADOR",
+			reporter.WithWatermarkOpacity(0.15),
+			reporter.WithWatermarkFontSize(60.0),
+			reporter.WithWatermarkAngle(45.0),
+		).
+		AddChart(pieChart, 120, 80).
+		AddTable(tbl).
+		Build()
+
+	data, err := exp.RenderToBytes(doc)
+	if err != nil {
+		t.Fatalf("Error renderizando PDF con watermark: %v", err)
+	}
+	if len(data) == 0 {
+		t.Fatal("El PDF generado está vacío")
+	}
+	if !strings.HasPrefix(string(data), "%PDF-") {
+		t.Fatal("La cabecera no coincide con un documento PDF válido")
+	}
+}
+
 func BenchmarkPDFGeneration(b *testing.B) {
 	doc := buildSampleReport()
 	exp := pdf.NewExporter()
